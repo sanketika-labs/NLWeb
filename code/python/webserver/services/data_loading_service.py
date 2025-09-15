@@ -110,8 +110,8 @@ class DataLoadingService:
         """Create temp file with line-delimited JSON-LD objects"""
         with tempfile.NamedTemporaryFile(mode='w', suffix='.jsonld', delete=False, encoding='utf-8') as f:
             for item in data:
-                # Each JSON-LD object on its own line
-                json_line = json.dumps(item, ensure_ascii=False).replace('\n', ' ')
+                # Each JSON-LD object on its own line (JSONL format)
+                json_line = json.dumps(item, separators=(',', ':'), ensure_ascii=False)
                 f.write(json_line + '\n')
             return f.name
 
