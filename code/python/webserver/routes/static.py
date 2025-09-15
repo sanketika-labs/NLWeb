@@ -12,19 +12,27 @@ def setup_static_routes(app: web.Application):
     """Setup static file serving routes"""
     
     config = app.get('config', {})
-    static_dir = config.get('static_directory', '../static')
     
-    # Convert to absolute path
-    base_path = Path(__file__).parent.parent.parent.parent.parent
-    static_path = base_path / static_dir.lstrip('../')
+    # Try environment variable first, then config, then default
+    static_dir = os.environ.get('NLWEB_STATIC_DIR')
+    if not static_dir:
+        static_dir = config.get('static_directory', '../static')
+        # Convert to absolute path
+        base_path = Path(__file__).parent.parent.parent.parent.parent
+        static_path = base_path / static_dir.lstrip('../')
+    else:
+        static_path = Path(static_dir)
     
     if not static_path.exists():
         logger.warning(f"Static directory not found at {static_path}")
         # Try alternate path
         static_path = Path(__file__).parent.parent / 'static'
         if not static_path.exists():
-            logger.error("Could not find static directory")
-            return
+            # Try /app/static for Docker containers
+            static_path = Path('/app/static')
+            if not static_path.exists():
+                logger.error("Could not find static directory")
+                return
     
     logger.info(f"Serving static files from: {static_path}")
     

@@ -1,4 +1,13 @@
 services:
+  qdrant:
+    image: qdrant/qdrant:v1.15.1
+    container_name: qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
   nlweb:
     build:
       context: .
@@ -12,10 +21,12 @@ services:
       - PYTHONPATH=/app
       - PORT=8000
       - NLWEB_CONFIG_DIR=/app/config
+      - NLWEB_STATIC_DIR=/app/static
     volumes:
       - ./code/python:/app/python 
       - ./data:/app/data
       - ./config:/app/config:ro
+      - ./static:/app/static:ro
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000')\""]
       interval: 30s
@@ -24,3 +35,9 @@ services:
       start_period: 10s
     restart: unless-stopped
     user: nlweb
+    depends_on:
+      - qdrant
+
+volumes:
+  qdrant_data:
+    name: qdrant_data
