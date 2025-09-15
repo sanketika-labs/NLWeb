@@ -13,6 +13,7 @@ services:
       - PORT=8000
       - NLWEB_CONFIG_DIR=/app/config
     volumes:
+      - ./code/python:/app/python 
       - ./data:/app/data
       - ./config:/app/config:ro
     healthcheck:
