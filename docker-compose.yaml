@@ -23,7 +23,7 @@ services:
     volumes:
       - ./code/python:/app/python 
       - ./data:/app/data
-      - ./config:/app/config:ro
+      - ./config:/app/config
       - ./static:/app/static:ro
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000')\""]
