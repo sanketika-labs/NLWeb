@@ -110,6 +110,17 @@ class DataLoadingService:
         """Create temp file with line-delimited JSON-LD objects"""
         with tempfile.NamedTemporaryFile(mode='w', suffix='.jsonld', delete=False, encoding='utf-8') as f:
             for item in data:
+                # Add @id if missing (required by existing logic for JSON-LD)
+                # Check for any of the standard identifier fields
+                has_identifier = any(field in item for field in ['@id', 'url', 'identifier'])
+                if not has_identifier:
+                    # Generate synthetic @id based on available fields (JSON-LD standard)
+                    item_id = (item.get('id') or 
+                              item.get('beckn:id') or 
+                              item.get('name') or 
+                              str(hash(str(item))))
+                    item['@id'] = f"synthetic:{item_id}"
+                
                 # Each JSON-LD object on its own line (JSONL format)
                 json_line = json.dumps(item, separators=(',', ':'), ensure_ascii=False)
                 f.write(json_line + '\n')

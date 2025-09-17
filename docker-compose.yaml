@@ -9,9 +9,7 @@ services:
     restart: unless-stopped
 
   nlweb:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: sanketikahub/nlweb:0.0.1  # Updated image with Beckn support
     container_name: nlweb
     ports:
       - "8000:8000"
