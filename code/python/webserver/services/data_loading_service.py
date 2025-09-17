@@ -110,21 +110,92 @@ class DataLoadingService:
         """Create temp file with line-delimited JSON-LD objects"""
         with tempfile.NamedTemporaryFile(mode='w', suffix='.jsonld', delete=False, encoding='utf-8') as f:
             for item in data:
-                # Add @id if missing (required by existing logic for JSON-LD)
-                # Check for any of the standard identifier fields
+                # First check for standard JSON-LD fields at root level
                 has_identifier = any(field in item for field in ['@id', 'url', 'identifier'])
-                if not has_identifier:
-                    # Generate synthetic @id based on available fields (JSON-LD standard)
-                    item_id = (item.get('id') or 
-                              item.get('beckn:id') or 
-                              item.get('name') or 
-                              str(hash(str(item))))
-                    item['@id'] = f"synthetic:{item_id}"
+                has_name = 'name' in item
+                
+                # If standard fields are missing, extract from beckn structure
+                if not has_identifier or not has_name:
+                    extracted_info = DataLoadingService._extract_beckn_identifiers(item)
+                    
+                    # Add @id if missing
+                    if not has_identifier:
+                        if extracted_info['id']:
+                            item['@id'] = extracted_info['id']
+                        elif extracted_info['name']:
+                            item['@id'] = f"beckn:{extracted_info['name'].replace(' ', '-').lower()}"
+                        else:
+                            # Fallback to synthetic ID
+                            item_id = (item.get('id') or 
+                                      item.get('beckn:id') or 
+                                      item.get('name') or 
+                                      str(hash(str(item))))
+                            item['@id'] = f"synthetic:{item_id}"
+                    
+                    # Add url if missing and extracted
+                    if 'url' not in item and extracted_info['url']:
+                        item['url'] = extracted_info['url']
+                    
+                    # Add name if missing and extracted
+                    if 'name' not in item and extracted_info['name']:
+                        item['name'] = extracted_info['name']
                 
                 # Each JSON-LD object on its own line (JSONL format)
                 json_line = json.dumps(item, separators=(',', ':'), ensure_ascii=False)
                 f.write(json_line + '\n')
             return f.name
+
+    @staticmethod
+    def _extract_beckn_identifiers(item: Dict) -> Dict[str, str]:
+        """
+        Extract url, name, and id from nested beckn structure
+        
+        Args:
+            item: The top-level item containing catalogs
+            
+        Returns:
+            Dict with extracted 'id', 'name', 'url' (None if not found)
+        """
+        result = {'id': None, 'name': None, 'url': None}
+        
+        try:
+            # Navigate through beckn structure: catalogs -> beckn:items
+            catalogs = item.get('catalogs', [])
+            if not catalogs:
+                return result
+                
+            for catalog in catalogs:
+                beckn_items = catalog.get('beckn:items', [])
+                if not beckn_items:
+                    continue
+                    
+                # Take the first item (could be enhanced to handle multiple items)
+                beckn_item = beckn_items[0]
+                
+                # Extract beckn:id
+                beckn_id = beckn_item.get('beckn:id')
+                if beckn_id:
+                    result['id'] = beckn_id
+                
+                # Extract name from beckn:descriptor
+                descriptor = beckn_item.get('beckn:descriptor', {})
+                schema_name = descriptor.get('schema:name')
+                if schema_name:
+                    result['name'] = schema_name
+                
+                # Extract url if present (rare in beckn, but check)
+                url = beckn_item.get('url') or beckn_item.get('@id')
+                if url:
+                    result['url'] = url
+                
+                # If we found something, return it (prioritize first item)
+                if any(result.values()):
+                    break
+                    
+        except (KeyError, TypeError, IndexError) as e:
+            logger.debug(f"Error extracting beckn identifiers: {e}")
+            
+        return result
 
     @staticmethod
     async def _create_json_temp_file(data: List[Dict]) -> str:

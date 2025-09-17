@@ -8,8 +8,8 @@
 
 # Data folders for JSON files and embeddings
 data_folders:
-  json_data: "../data/json"
-  json_with_embeddings: "../data/json_with_embeddings"
+  json_data: "data/json"
+  json_with_embeddings: "data/json_with_embeddings"
 
 # Enable or disable tool selection
 # When set to false, queries will skip tool selection and go directly to search

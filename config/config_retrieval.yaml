@@ -116,7 +116,7 @@ endpoints:
   qdrant_local:
     enabled: false
     # Use local file-based storage with a specific path
-    database_path: "../data/db"
+    database_path: "data/db"
     # Set the collection name to use
     index_name: nlweb_collection
     # Specify the database type
